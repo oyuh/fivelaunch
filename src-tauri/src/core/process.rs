@@ -22,10 +22,16 @@ fn game_check() -> &'static Mutex<GameCheck> {
     static CELL: OnceLock<Mutex<GameCheck>> = OnceLock::new();
     CELL.get_or_init(|| {
         Mutex::new(GameCheck {
-            sys: System::new(),
+            sys: new_system(),
             last: None,
         })
     })
+}
+
+/// `System::new` always returns `Ok` on Windows. Treating an error as "not
+/// running" would let restore-on-close touch files while the game is open.
+fn new_system() -> System {
+    System::new().expect("sysinfo failed to initialize")
 }
 
 fn scan_for_names(sys: &mut System, names: &[&str]) -> bool {
@@ -47,7 +53,7 @@ pub fn any_process_running(names: &[&str]) -> bool {
     if names.is_empty() {
         return false;
     }
-    let mut sys = System::new();
+    let mut sys = new_system();
     scan_for_names(&mut sys, names)
 }
 
